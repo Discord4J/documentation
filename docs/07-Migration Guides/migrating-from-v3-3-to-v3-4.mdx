@@ -1,0 +1,144 @@
+---
+id: migrating-from-v3-3-to-v3-4
+title: Migrating from v3.3 to v3.4
+sidebar_label: Migrating from v3.3 to v3.4
+slug: /migrating-from-v3-3-to-v3-4
+---
+
+This article should help you update your bot from Discord4J v3.3.x to v3.4.0. This new major release breaks many things related to components.
+
+## Before you start
+
+:::note
+If you encounter an issue while following this guide or discover something missing, feel free to suggest changes or discuss them in our [server](https://discord.gg/d4j). Thanks!
+:::
+
+## Updating dependencies
+
+Discord4J v3.3 depends on Reactor 2026 release train ([Reactor Core](https://github.com/reactor/reactor-core) 3.9.1 and [Reactor Netty](https://github.com/reactor/reactor-netty) 1.4.1).
+
+### Gradle
+
+```groovy
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  implementation 'com.discord4j:discord4j-core:3.4.0'
+}
+```
+
+### Maven
+
+```xml
+<dependencies>
+    <dependency>
+        <groupId>com.discord4j</groupId>
+        <artifactId>discord4j-core</artifactId>
+        <version>3.4.0</version>
+    </dependency>
+</dependencies>
+```
+
+## Changes in discord-json
+### Notable changes
+The class "ComponentData" has been split between multiple classes, each for a given component. See the `discord4j.discordjson.json.component` package.
+These class are deserialized via a custom `ComponentParser` class.
+
+## Changes in discord4j-core
+### Notable changes
+The components classes have been moved from `discord4j.core.object.component` to different packages:
+- `discord4j.core.object.component.impl` for the actual component implementations
+- `discord4j.core.object.component.attribute` for the interfaces representing component attributes
+- `discord4j.core.object.component.kind` for the interfaces and superclasses
+- `discord4j.core.object.component.usage` for the interfaces representing allowed usages for components
+
+Most of the `.withXxx` methods have been moved to interfaces out of the actual implementation classes.
+
+Some methods have been removed or renamed to follow the global style for components, see below. Components `.of` now only expose required parameters. The other ones can be set via the `.withX` methods.
+
+### Changed classes and methods
+- The `Button` class has been split between `ActionButton`, `LinkButton` and `PremiumButton`. The creation methods are still `Button.XXX`.
+- The `SelectMenu` class has been split between the different types of select: `StringSelectMenu`, `UserSelectMenu`, `RoleSelectMenu`, `ChannelSelectMenu`, and `MentionableSelectMenu`. Their superclass is now named `BaseSelectMenu`.
+- `CheckboxGroupAction` has been renamed `CheckboxGroup`
+- `CheckboxGroup#getValues` now return a `List<String>` instead of a `Optional<List<String>>`
+- All `BaseSelectMenu#getValues` now return a `List<String>` instead of a `Optional<List<String>>`
+- The `CheckboxGroupAction.Option` inner class has been moved to `CheckboxGroupOption`
+- The `SelectMenu.Option` inner class has been moved to `StringSelectOption`
+
+### Migration tips
+#### Remove usage of ComponentData
+
+If at some point you used `ComponentData.builder()` for instance, you will need to replace it with the actual component builder:
+```Java
+// Before
+ImmutableComponentData.Builder builder = ComponentData.builder()
+    .type(MessageComponent.Type.BUTTON.getValue())
+    // ...
+
+// After
+ButtonComponentData.Builder builder = ButtonComponentData.builder()
+```
+
+Also, specifying the "type" is no longer needed if you use the `.builder()` method from the correct component data interface.
+
+#### Edit all component import
+The components classes have been moved from `discord4j.core.object.component` to different packages:
+- `discord4j.core.object.component.impl` for the actual component implementations
+- `discord4j.core.object.component.attribute` for the interfaces representing component attributes
+- `discord4j.core.object.component.kind` for the interfaces and superclasses
+- `discord4j.core.object.component.usage` for the interfaces representing allowed usages for components
+
+#### Rename modifier methods to use .withX
+Some components exposed methods like `.required()` that are now named `.withRequired()` to follow other fields style.
+
+Special note:
+- `.prefilled` has been replaced with `.withValue` on TextInput
+
+#### Change usages of old methods
+For buttons:
+```Java
+// Before
+Button.primary("customid", "Label")
+
+// After
+Button.primary("customid").withLabel("label")
+```
+
+For select menu:
+```Java
+// Before
+SelectMenu.of("customid", List.of(
+    SelectMenu.Option.of("A", "answer-a")
+));
+SelectMenu.ofUser("customid")
+SelectMenu.ofRole("customid")
+SelectMenu.ofChannel("customid")
+SelectMenu.ofMention("customid")
+
+// After
+StringSelectMenu.of("customid")
+     .withOptions(List.of(
+         StringSelectOption.of("A", "answer-a")
+     ))
+UserSelectMenu.of("customid").withDefaultValues(...)
+RoleSelectMenu.of("customid")
+ChannelSelectMenu.of("customid")
+MentionableSelectMenu.of("customid")
+```
+
+For checkbox:
+```Java
+// Before
+CheckboxGroupAction.of("customid", List.of(
+    CheckboxGroupAction.Option.of("Label", "value").withDefault(true),
+    CheckboxGroupAction.Option.of("Label", "value")
+));
+
+// After
+CheckboxGroup.of("customid", List.of(
+    CheckboxGroupOption.of("Label", "value").withIsDefault(true),
+    CheckboxGroupOption.of("Label", "value")
+));
+```
