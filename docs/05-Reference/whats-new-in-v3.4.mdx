@@ -1,0 +1,47 @@
+---
+id: whats-new-in-v3-4
+title: What's new in v3.4
+sidebar_label: What's new in v3.4
+slug: /whats-new-in-v3-4
+---
+
+## Maintenance mode for v3.3
+
+After v3.4.0 is released, only bugfixes will be accepted in the 3.3.x branch.
+
+## Features
+
+### New components
+This version add support for new components:
+- Collaspible
+- Overflow Menus
+- Color Picker
+- Thumbnail size
+
+## API changes
+
+### Notable changes
+The components classes have been moved from `discord4j.core.object.component` to different packages:
+- `discord4j.core.object.component.impl` for the actual component implementations
+- `discord4j.core.object.component.attribute` for the interfaces representing component attributes
+- `discord4j.core.object.component.kind` for the interfaces and superclasses
+- `discord4j.core.object.component.usage` for the interfaces representing allowed usages for components
+
+Most of the `.withXxx` methods have been moved to interfaces out of the actual implementation classes.
+
+Some methods have been removed or renamed to follow the global style for components, see below. Components `.of` now only expose required parameters. The other ones can be set via the `.withX` methods.
+
+See [migration notes](migrating-from-v3-3-to-v3-4) for more information.
+
+### Signature changes
+- The `Button` class has been split between `ActionButton`, `LinkButton` and `PremiumButton`. The creation methods are still `Button.XXX`.
+- The `SelectMenu` class has been split between the different types of select: `StringSelectMenu`, `UserSelectMenu`, `RoleSelectMenu`, `ChannelSelectMenu`, and `MentionableSelectMenu`. Their superclass is now named `BaseSelectMenu`.
+- `CheckboxGroupAction` has been renamed `CheckboxGroup`
+- `CheckboxGroup#getValues` now return a `List<String>` instead of a `Optional<List<String>>`
+- All `BaseSelectMenu#getValues` now return a `List<String>` instead of a `Optional<List<String>>`
+- The `CheckboxGroupAction.Option` inner class has been moved to `CheckboxGroupOption`
+- The `SelectMenu.Option` inner class has been moved to `StringSelectOption`
+
+### Other changes
+- Request handling file uploads are not retried to avoid uploading empty files due to InputStream consumption.
+- Updated reactor-bom to the 2026.0.1 release train
